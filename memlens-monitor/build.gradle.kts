@@ -39,4 +39,7 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    implementation(project(":memlens-core"))
+    implementation(project(":memlens-domain"))
+    implementation(libs.kotlinx.coroutines.core)
 }
