@@ -26,4 +26,5 @@ dependencies {
     implementation(project(":memlens-core"))
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
+    implementation("javax.inject:javax.inject:1")
 }

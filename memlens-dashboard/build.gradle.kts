@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.hilt.android)
     alias(libs.plugins.ksp)
 }
 
@@ -30,6 +31,8 @@ android {
 dependencies {
     implementation(project(":memlens-core"))
     implementation(project(":memlens-domain"))
+    implementation(project(":memlens-recorder"))
+    implementation(project(":memlens-monitor"))
 
     // Compose
     implementation(platform(libs.androidx.compose.bom))
