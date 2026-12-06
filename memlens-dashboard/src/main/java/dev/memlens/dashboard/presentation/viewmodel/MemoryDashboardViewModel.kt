@@ -3,45 +3,75 @@ package dev.memlens.dashboard.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.memlens.domain.ObserveMemorySnapshotsUseCase
+import dev.memlens.domain.ObserveMemoryHistoryUseCase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class MemoryDashboardViewModel @Inject constructor(
-    private val observeMemorySnapshots: ObserveMemorySnapshotsUseCase
+    private val observeMemoryHistory: ObserveMemoryHistoryUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MemoryDashboardUiState())
     val uiState = _uiState.asStateFlow()
 
-    init {
+    private var monitoringJob: Job? = null
+    private var isScreenStarted = false
+
+    fun onScreenStarted() {
+        isScreenStarted = true
+        startMonitoring()
+    }
+
+    fun onScreenStopped() {
+        isScreenStarted = false
+        stopMonitoring()
+    }
+
+    fun toggleMonitoring() {
+        val paused = !_uiState.value.isPaused
+        _uiState.update { it.copy(isPaused = paused) }
+        if (paused) stopMonitoring() else startMonitoring()
+    }
+
+    fun retry() {
         startMonitoring()
     }
 
     private fun startMonitoring() {
-        viewModelScope.launch {
-            observeMemorySnapshots()
-                .onStart {
-                    _uiState.value = _uiState.value.copy(
-                        isMonitoring = true
-                    )
+        if (!isScreenStarted || _uiState.value.isPaused || monitoringJob?.isActive == true) return
+        _uiState.update { it.copy(errorMessage = null) }
+        monitoringJob = viewModelScope.launch {
+            try {
+                observeMemoryHistory().collect { history ->
+                    _uiState.update {
+                        it.copy(
+                            latestSnapshot = history.lastOrNull(),
+                            history = history,
+                            isMonitoring = true,
+                            errorMessage = null
+                        )
+                    }
                 }
-                .catch {
-                    _uiState.value = _uiState.value.copy(
-                        isMonitoring = false
-                    )
+                _uiState.update { it.copy(isMonitoring = false) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(isMonitoring = false, errorMessage = "Couldn't read memory data. Try again.")
                 }
-                .collect { snapshot ->
-                    _uiState.value = _uiState.value.copy(
-                        latestSnapshot = snapshot,
-                        isMonitoring = true
-                    )
-                }
+            }
         }
+    }
+
+    private fun stopMonitoring() {
+        monitoringJob?.cancel()
+        monitoringJob = null
+        _uiState.update { it.copy(isMonitoring = false) }
     }
 }
