@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.memlens.dashboard"
+    namespace = "dev.memlens.dashboard"
 
     compileSdk {
         version = release(37) {
