@@ -4,7 +4,6 @@ import dev.memlens.core.MemoryConfig
 import dev.memlens.core.MemorySession
 import dev.memlens.core.MemorySnapshot
 import dev.memlens.domain.MemoryRepository
-import java.util.UUID
 import dev.memlens.monitor.AndroidMemoryMonitor
 import dev.memlens.monitor.AndroidMemoryRepository
 import dev.memlens.monitor.MemoryMonitor
@@ -52,17 +51,8 @@ internal class DefaultMemLens(
     override fun captureNow(): MemorySnapshot =
         monitor.captureSnapshot().also { recorder.record(it) }
 
-    override fun snapshotSession(label: String?): MemorySession {
-        val snapshots = recorder.getSnapshots()
-        val now = System.currentTimeMillis()
-        return MemorySession(
-            id = UUID.randomUUID().toString(),
-            label = label,
-            startedAtMillis = snapshots.firstOrNull()?.timestampMillis ?: now,
-            endedAtMillis = snapshots.lastOrNull()?.timestampMillis ?: now,
-            snapshots = snapshots
-        )
-    }
+    override fun snapshotSession(label: String?): MemorySession =
+        MemorySession.of(recorder.getSnapshots(), label)
 
     override fun reset() = recorder.clear()
 }

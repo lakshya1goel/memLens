@@ -1,5 +1,7 @@
 package dev.memlens.core
 
+import java.util.UUID
+
 data class MemorySession(
     val id: String,
     val label: String?,
@@ -15,6 +17,21 @@ data class MemorySession(
             endedAtMillis = endedAtMillis,
             snapshotCount = snapshots.size
         )
+
+    companion object {
+        fun of(
+            snapshots: List<MemorySnapshot>,
+            label: String? = null,
+            id: String = UUID.randomUUID().toString(),
+            nowMillis: Long = System.currentTimeMillis()
+        ): MemorySession = MemorySession(
+            id = id,
+            label = label,
+            startedAtMillis = snapshots.firstOrNull()?.timestampMillis ?: nowMillis,
+            endedAtMillis = snapshots.lastOrNull()?.timestampMillis ?: nowMillis,
+            snapshots = snapshots
+        )
+    }
 }
 
 data class SessionSummary(

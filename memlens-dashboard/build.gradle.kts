@@ -33,6 +33,7 @@ dependencies {
     implementation(project(":memlens-domain"))
     implementation(project(":memlens-recorder"))
     implementation(project(":memlens-monitor"))
+    implementation(project(":memlens-storage"))
 
     // Compose
     implementation(platform(libs.androidx.compose.bom))

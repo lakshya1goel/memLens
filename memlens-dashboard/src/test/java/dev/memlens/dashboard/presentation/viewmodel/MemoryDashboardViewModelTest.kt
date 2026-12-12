@@ -3,9 +3,12 @@ package dev.memlens.dashboard.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import dev.memlens.core.MemorySession
 import dev.memlens.core.MemorySnapshot
+import dev.memlens.core.SessionSummary
 import dev.memlens.domain.MemoryRepository
 import dev.memlens.domain.ObserveMemoryHistoryUseCase
+import dev.memlens.storage.SessionStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -28,6 +31,7 @@ class MemoryDashboardViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val store = ViewModelStore()
     private val repository = FakeRepository()
+    private val sessionStore = FakeSessionStore()
     private lateinit var viewModel: MemoryDashboardViewModel
 
     @Before
@@ -36,7 +40,7 @@ class MemoryDashboardViewModelTest {
         viewModel = ViewModelProvider(store, object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                MemoryDashboardViewModel(ObserveMemoryHistoryUseCase(repository)) as T
+                MemoryDashboardViewModel(ObserveMemoryHistoryUseCase(repository), sessionStore) as T
         })[MemoryDashboardViewModel::class.java]
     }
 
@@ -121,6 +125,32 @@ class MemoryDashboardViewModelTest {
         assertEquals(0, repository.activeCollectors)
     }
 
+    @Test
+    fun savingCurrentHistoryAddsASession() = dashboardTest {
+        viewModel.onScreenStarted()
+        runCurrent()
+        viewModel.saveCurrentSession("run")
+        runCurrent()
+        assertEquals(1, viewModel.uiState.value.savedSessions.size)
+        assertEquals("run", viewModel.uiState.value.savedSessions.first().label)
+    }
+
+    @Test
+    fun viewingThenDeletingASavedSessionClearsIt() = dashboardTest {
+        viewModel.onScreenStarted()
+        runCurrent()
+        viewModel.saveCurrentSession(null)
+        runCurrent()
+        val id = viewModel.uiState.value.savedSessions.first().id
+        viewModel.openSession(id)
+        runCurrent()
+        assertNotNull(viewModel.uiState.value.viewedSession)
+        viewModel.deleteSession(id)
+        runCurrent()
+        assertNull(viewModel.uiState.value.viewedSession)
+        assertTrue(viewModel.uiState.value.savedSessions.isEmpty())
+    }
+
     private fun dashboardTest(block: suspend TestScope.() -> Unit) = runTest(dispatcher) {
         try {
             block()
@@ -149,6 +179,19 @@ class MemoryDashboardViewModelTest {
             } finally {
                 activeCollectors--
             }
+        }
+    }
+
+    private class FakeSessionStore : SessionStore {
+        private val sessions = linkedMapOf<String, MemorySession>()
+        override suspend fun save(session: MemorySession) {
+            sessions[session.id] = session
+        }
+        override suspend fun list(): List<SessionSummary> =
+            sessions.values.sortedByDescending { it.startedAtMillis }.map { it.summary }
+        override suspend fun load(id: String): MemorySession? = sessions[id]
+        override suspend fun delete(id: String) {
+            sessions.remove(id)
         }
     }
 }

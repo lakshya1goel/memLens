@@ -3,7 +3,10 @@ package dev.memlens.dashboard.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.memlens.core.MemorySession
 import dev.memlens.domain.ObserveMemoryHistoryUseCase
+import dev.memlens.storage.SessionExporter
+import dev.memlens.storage.SessionStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +17,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class MemoryDashboardViewModel @Inject constructor(
-    private val observeMemoryHistory: ObserveMemoryHistoryUseCase
+    private val observeMemoryHistory: ObserveMemoryHistoryUseCase,
+    private val sessionStore: SessionStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MemoryDashboardUiState())
@@ -22,6 +26,10 @@ class MemoryDashboardViewModel @Inject constructor(
 
     private var monitoringJob: Job? = null
     private var isScreenStarted = false
+
+    init {
+        refreshSessions()
+    }
 
     fun onScreenStarted() {
         isScreenStarted = true
@@ -41,6 +49,57 @@ class MemoryDashboardViewModel @Inject constructor(
 
     fun retry() {
         startMonitoring()
+    }
+
+    fun saveCurrentSession(label: String?) {
+        val snapshots = _uiState.value.history
+        if (snapshots.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(saveInProgress = true) }
+            runCatching {
+                sessionStore.save(MemorySession.of(snapshots, label?.takeIf { l -> l.isNotBlank() }))
+            }
+            _uiState.update { it.copy(saveInProgress = false) }
+            refreshSessions()
+        }
+    }
+
+    fun refreshSessions() {
+        viewModelScope.launch {
+            val sessions = runCatching { sessionStore.list() }.getOrDefault(emptyList())
+            _uiState.update { it.copy(savedSessions = sessions) }
+        }
+    }
+
+    fun openSession(id: String) {
+        viewModelScope.launch {
+            val session = runCatching { sessionStore.load(id) }.getOrNull()
+            _uiState.update { it.copy(viewedSession = session) }
+        }
+    }
+
+    fun backToLive() {
+        _uiState.update { it.copy(viewedSession = null) }
+    }
+
+    fun deleteSession(id: String) {
+        viewModelScope.launch {
+            runCatching { sessionStore.delete(id) }
+            _uiState.update {
+                if (it.viewedSession?.id == id) it.copy(viewedSession = null) else it
+            }
+            refreshSessions()
+        }
+    }
+
+    fun exportSession(id: String, asCsv: Boolean, onReady: (String, String) -> Unit) {
+        viewModelScope.launch {
+            val session = runCatching { sessionStore.load(id) }.getOrNull() ?: return@launch
+            val text = if (asCsv) SessionExporter.toCsv(session) else SessionExporter.toJson(session)
+            val extension = if (asCsv) "csv" else "json"
+            val base = (session.label ?: "session").replace(Regex("[^A-Za-z0-9-_]"), "_")
+            onReady("$base-${session.id.take(8)}.$extension", text)
+        }
     }
 
     private fun startMonitoring() {

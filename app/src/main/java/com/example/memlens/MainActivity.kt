@@ -1,5 +1,6 @@
 package com.example.memlens
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.platform.ComposeView
@@ -29,12 +30,25 @@ class MainActivity : AppCompatActivity() {
             ComposeView(this).apply {
                 setContent {
                     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                        MemoryDashboardScreen(viewModel = viewModel) {
+                        MemoryDashboardScreen(
+                            viewModel = viewModel,
+                            onShareText = { name, text -> shareText(name, text) }
+                        ) {
                             MemoryDemoCard(demoViewModel)
                         }
                     }
                 }
             }
         )
+    }
+
+    private fun shareText(name: String, text: String) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TITLE, name)
+            putExtra(Intent.EXTRA_SUBJECT, name)
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(intent, "Export $name"))
     }
 }
