@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 class AndroidMemoryRepository(
-    private val monitor: AndroidMemoryMonitor,
+    private val monitor: MemoryMonitor,
     private val recorder: MemorySnapshotRecorder,
     private val config: MemoryConfig
 ) : MemoryRepository {

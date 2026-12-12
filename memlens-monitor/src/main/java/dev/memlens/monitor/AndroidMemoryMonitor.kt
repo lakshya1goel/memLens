@@ -3,9 +3,9 @@ package dev.memlens.monitor
 import android.os.Debug
 import dev.memlens.core.MemorySnapshot
 
-class AndroidMemoryMonitor {
+class AndroidMemoryMonitor : MemoryMonitor {
 
-    fun captureSnapshot(): MemorySnapshot {
+    override fun captureSnapshot(): MemorySnapshot {
 
         val runtime = Runtime.getRuntime()
 
