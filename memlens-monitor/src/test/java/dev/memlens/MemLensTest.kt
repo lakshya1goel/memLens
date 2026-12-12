@@ -66,6 +66,22 @@ class MemLensTest {
     }
 
     @Test
+    fun `snapshotSession captures current history with derived bounds`() {
+        val memLens = MemLens.create(MemoryConfig(), FakeMemoryMonitor())
+        memLens.captureNow()
+        memLens.captureNow()
+        memLens.captureNow()
+
+        val session = memLens.snapshotSession("run")
+
+        assertEquals("run", session.label)
+        assertEquals(3, session.snapshots.size)
+        assertEquals(0L, session.startedAtMillis)
+        assertEquals(2L, session.endedAtMillis)
+        assertTrue(session.id.isNotBlank())
+    }
+
+    @Test
     fun `observeSnapshots emits each reading in order`() = runTest {
         val config = MemoryConfig(samplingIntervalMillis = 1, maxSnapshots = 10)
         val memLens = MemLens.create(config, FakeMemoryMonitor())
