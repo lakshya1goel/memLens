@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":memlens-core"))
     implementation(project(":memlens-domain"))
     implementation(project(":memlens-recorder"))
+    implementation(project(":memlens-protocol"))
 
     implementation(libs.kotlinx.coroutines.core)
 
