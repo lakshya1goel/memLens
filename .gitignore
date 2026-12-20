@@ -17,3 +17,6 @@ captures/
 
 # Kotlin
 .kotlin/
+
+# IDE build output
+/memlens-desktop/bin/
