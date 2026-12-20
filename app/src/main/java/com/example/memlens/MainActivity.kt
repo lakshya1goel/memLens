@@ -4,10 +4,8 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import com.example.memlens.demo.MemoryDemoCard
 import com.example.memlens.demo.MemoryDemoViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -29,7 +27,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(
             ComposeView(this).apply {
                 setContent {
-                    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+                    MaterialTheme(colorScheme = darkColorScheme()) {
                         MemoryDashboardScreen(
                             viewModel = viewModel,
                             onShareText = { name, text -> shareText(name, text) }

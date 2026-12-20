@@ -1,56 +1,37 @@
 plugins {
-    id("com.android.library")
-    id("maven-publish")
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
 }
 
-android {
-    namespace = "dev.memlens.domain"
-
-    compileSdk {
-        version = release(37)
-    }
-
-    defaultConfig {
+kotlin {
+    androidLibrary {
+        namespace = "dev.memlens.domain"
+        compileSdk = 37
         minSdk = 24
-
-        testInstrumentationRunner =
-            "androidx.test.runner.AndroidJUnitRunner"
     }
+    jvm("desktop")
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
+    sourceSets {
+        val commonMain by getting {
+            dependencies {
+                implementation(project(":memlens-core"))
+                implementation(libs.kotlinx.coroutines.core)
+            }
+        }
+        val jvmShared by creating {
+            dependsOn(commonMain)
+            dependencies {
+                implementation("javax.inject:javax.inject:1")
+            }
+        }
+        val androidMain by getting {
+            dependsOn(jvmShared)
+        }
+        val desktopMain by getting {
+            dependsOn(jvmShared)
         }
     }
 }
 
 group = "dev.memlens"
 version = "0.1.0"
-
-dependencies {
-    implementation(project(":memlens-core"))
-    implementation(libs.kotlinx.coroutines.core)
-    testImplementation(libs.junit)
-    implementation("javax.inject:javax.inject:1")
-}
-
-publishing {
-    publications {
-        register<MavenPublication>("release") {
-            artifactId = "memlens-domain"
-            afterEvaluate {
-                from(components["release"])
-            }
-            pom {
-                name.set("MemLens Domain")
-                description.set("Repository contract and use cases for observing MemLens snapshots.")
-                url.set("https://github.com/lakshya1goel/memLens")
-            }
-        }
-    }
-}

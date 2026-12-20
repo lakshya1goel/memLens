@@ -1,52 +1,38 @@
 plugins {
-    alias(libs.plugins.android.library)
-    id("maven-publish")
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
 }
 
-android {
-    namespace = "dev.memlens.recorder"
-
-    compileSdk {
-        version = release(37)
-    }
-
-    defaultConfig {
+kotlin {
+    androidLibrary {
+        namespace = "dev.memlens.recorder"
+        compileSdk = 37
         minSdk = 24
     }
+    jvm("desktop")
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
+    sourceSets {
+        val commonMain by getting {
+            dependencies {
+                implementation(project(":memlens-core"))
+            }
+        }
+        val jvmShared by creating {
+            dependsOn(commonMain)
+        }
+        val androidMain by getting {
+            dependsOn(jvmShared)
+        }
+        val desktopMain by getting {
+            dependsOn(jvmShared)
+        }
+        val desktopTest by getting {
+            dependencies {
+                implementation(libs.junit)
+            }
         }
     }
 }
 
 group = "dev.memlens"
 version = "0.1.0"
-
-dependencies {
-    implementation(project(":memlens-core"))
-
-    testImplementation(libs.junit)
-}
-
-publishing {
-    publications {
-        register<MavenPublication>("release") {
-            artifactId = "memlens-recorder"
-            afterEvaluate {
-                from(components["release"])
-            }
-            pom {
-                name.set("MemLens Recorder")
-                description.set("Bounded, synchronized in-memory snapshot history for MemLens.")
-                url.set("https://github.com/lakshya1goel/memLens")
-            }
-        }
-    }
-}

@@ -1,7 +1,5 @@
 package dev.memlens.core
 
-import java.util.UUID
-
 data class MemorySession(
     val id: String,
     val label: String?,
@@ -22,8 +20,8 @@ data class MemorySession(
         fun of(
             snapshots: List<MemorySnapshot>,
             label: String? = null,
-            id: String = UUID.randomUUID().toString(),
-            nowMillis: Long = System.currentTimeMillis()
+            id: String = newSessionId(),
+            nowMillis: Long = currentTimeMillis()
         ): MemorySession = MemorySession(
             id = id,
             label = label,

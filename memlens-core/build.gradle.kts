@@ -1,50 +1,29 @@
 plugins {
-    alias(libs.plugins.android.library)
-    id("maven-publish")
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
 }
 
-android {
-    namespace = "dev.memlens.core"
-
-    compileSdk {
-        version = release(37)
-    }
-
-    defaultConfig {
+kotlin {
+    androidLibrary {
+        namespace = "dev.memlens.core"
+        compileSdk = 37
         minSdk = 24
     }
+    jvm("desktop")
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
+    sourceSets {
+        val commonMain by getting
+        val jvmShared by creating {
+            dependsOn(commonMain)
+        }
+        val androidMain by getting {
+            dependsOn(jvmShared)
+        }
+        val desktopMain by getting {
+            dependsOn(jvmShared)
         }
     }
 }
 
 group = "dev.memlens"
 version = "0.1.0"
-
-dependencies {
-    testImplementation(libs.junit)
-}
-
-publishing {
-    publications {
-        register<MavenPublication>("release") {
-            artifactId = "memlens-core"
-            afterEvaluate {
-                from(components["release"])
-            }
-            pom {
-                name.set("MemLens Core")
-                description.set("Core memory snapshot and configuration types for MemLens.")
-                url.set("https://github.com/lakshya1goel/memLens")
-            }
-        }
-    }
-}
