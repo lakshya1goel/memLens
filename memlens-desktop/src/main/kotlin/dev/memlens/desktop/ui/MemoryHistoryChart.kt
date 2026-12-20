@@ -124,7 +124,7 @@ fun MemoryHistoryChart(history: List<MemorySnapshot>, modifier: Modifier = Modif
                         drawPath(
                             fill,
                             Brush.verticalGradient(
-                                listOf(heapColor.copy(alpha = 0.35f), heapColor.copy(alpha = 0f)),
+                                listOf(heapColor.copy(alpha = 0.16f), heapColor.copy(alpha = 0f)),
                                 startY = inset,
                                 endY = inset + chartHeight
                             )

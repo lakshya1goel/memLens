@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -51,27 +51,59 @@ fun DashboardScreen(
     onSetMode: (MonitorMode) -> Unit = {},
     onSetPort: (Int) -> Unit = {}
 ) {
-    val snapshot = state.latest
     Scaffold(containerColor = Color.Transparent) { innerPadding ->
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MemLensPalette.ScreenGradient)
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 22.dp)
         ) {
-            Header()
+            Sidebar(
+                selected = state.mode,
+                onSelect = onSetMode,
+                modifier = Modifier.fillMaxHeight()
+            )
+            Content(state, onSelectDevice, onSetPort)
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(10.dp))
+@Composable
+private fun Content(
+    state: DesktopUiState,
+    onSelectDevice: (String) -> Unit,
+    onSetPort: (Int) -> Unit
+) {
+    val snapshot = state.latest
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 28.dp, vertical = 26.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = sourceTitle(state.mode),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MemLensPalette.OnSurface,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = sourceSubtitle(state.mode),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MemLensPalette.OnSurfaceMuted,
+                    letterSpacing = 0.5.sp
+                )
+            }
             ConnectionRow(state.connection)
+        }
 
-            Spacer(modifier = Modifier.height(20.dp))
-            SettingsRow(state, onSetMode, onSetPort)
-
-            if (state.mode == MonitorMode.Device && state.devices.size > 1) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (state.mode == MonitorMode.Device) {
+            Spacer(modifier = Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PortField(state.port, onSetPort)
+                if (state.devices.size > 1) {
                     state.devices.forEach { serial ->
                         FilterChip(
                             selected = serial == state.selectedSerial,
@@ -82,156 +114,85 @@ fun DashboardScreen(
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            if (snapshot == null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(MemLensPalette.Surface)
-                        .padding(24.dp)
-                ) {
-                    Text(
-                        text = emptyMessage(state.connection),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MemLensPalette.OnSurfaceMuted
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    MemoryMetricCard(
-                        title = "Heap Used",
-                        value = formatBytes(snapshot.javaHeapUsedBytes),
-                        accent = MemLensPalette.Violet,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MemoryMetricCard(
-                        title = "Heap Allocated",
-                        value = formatBytes(snapshot.javaHeapAllocatedBytes),
-                        accent = MemLensPalette.Indigo,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    MemoryMetricCard(
-                        title = "Heap Maximum",
-                        value = formatBytes(snapshot.javaHeapMaxBytes),
-                        accent = MemLensPalette.Teal,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MemoryMetricCard(
-                        title = "Process RSS",
-                        value = formatBytes(snapshot.totalPssBytes),
-                        accent = MemLensPalette.Amber,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
-            MemoryHistoryChart(state.history)
         }
-    }
-}
 
-@Composable
-private fun Header() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(MemLensPalette.Violet, MemLensPalette.Teal)
-                    )
-                ),
-            contentAlignment = Alignment.Center
-        ) {
+        Spacer(modifier = Modifier.height(22.dp))
+
+        if (snapshot == null) {
             Box(
                 modifier = Modifier
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(MemLensPalette.Background.copy(alpha = 0.55f))
-            )
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MemLensPalette.Surface)
+                    .padding(28.dp)
+            ) {
+                Text(
+                    text = emptyMessage(state.connection),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MemLensPalette.OnSurfaceMuted
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                MemoryMetricCard(
+                    title = "Heap Used",
+                    value = formatBytes(snapshot.javaHeapUsedBytes),
+                    accent = MemLensPalette.Violet,
+                    modifier = Modifier.weight(1f)
+                )
+                MemoryMetricCard(
+                    title = "Heap Allocated",
+                    value = formatBytes(snapshot.javaHeapAllocatedBytes),
+                    accent = MemLensPalette.Indigo,
+                    modifier = Modifier.weight(1f)
+                )
+                MemoryMetricCard(
+                    title = "Heap Maximum",
+                    value = formatBytes(snapshot.javaHeapMaxBytes),
+                    accent = MemLensPalette.Teal,
+                    modifier = Modifier.weight(1f)
+                )
+                MemoryMetricCard(
+                    title = "Process RSS",
+                    value = formatBytes(snapshot.totalPssBytes),
+                    accent = MemLensPalette.Amber,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
-        Spacer(modifier = Modifier.width(14.dp))
-        Column {
-            Text(
-                text = "MemLens",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MemLensPalette.OnSurface,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "Live memory companion",
-                style = MaterialTheme.typography.labelMedium,
-                color = MemLensPalette.OnSurfaceMuted,
-                letterSpacing = 0.5.sp
-            )
-        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+        MemoryHistoryChart(state.history)
     }
 }
 
 @Composable
-private fun SettingsRow(
-    state: DesktopUiState,
-    onSetMode: (MonitorMode) -> Unit,
-    onSetPort: (Int) -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        FilterChip(
-            selected = state.mode == MonitorMode.Device,
-            onClick = { onSetMode(MonitorMode.Device) },
-            label = { Text("Android device") },
-            colors = chipColors()
-        )
-        FilterChip(
-            selected = state.mode == MonitorMode.SelfProcess,
-            onClick = { onSetMode(MonitorMode.SelfProcess) },
-            label = { Text("This process") },
-            colors = chipColors()
-        )
-
-        if (state.mode == MonitorMode.Device) {
-            var portText by remember(state.port) { mutableStateOf(state.port.toString()) }
-            OutlinedTextField(
-                value = portText,
-                onValueChange = { portText = it.filter(Char::isDigit).take(5) },
-                singleLine = true,
-                label = { Text("Port") },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { portText.toIntOrNull()?.let(onSetPort) }
-                ),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MemLensPalette.Violet,
-                    unfocusedBorderColor = MemLensPalette.Outline,
-                    focusedLabelColor = MemLensPalette.Violet,
-                    unfocusedLabelColor = MemLensPalette.OnSurfaceMuted
-                ),
-                modifier = Modifier.width(118.dp)
-            )
-        }
-    }
+private fun PortField(port: Int, onSetPort: (Int) -> Unit) {
+    var portText by remember(port) { mutableStateOf(port.toString()) }
+    OutlinedTextField(
+        value = portText,
+        onValueChange = { portText = it.filter(Char::isDigit).take(5) },
+        singleLine = true,
+        label = { Text("Port") },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Number,
+            imeAction = ImeAction.Done
+        ),
+        keyboardActions = KeyboardActions(
+            onDone = { portText.toIntOrNull()?.let(onSetPort) }
+        ),
+        shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MemLensPalette.Violet,
+            unfocusedBorderColor = MemLensPalette.Outline,
+            focusedLabelColor = MemLensPalette.Violet,
+            unfocusedLabelColor = MemLensPalette.OnSurfaceMuted
+        ),
+        modifier = Modifier.width(118.dp)
+    )
 }
 
 @Composable
@@ -249,7 +210,7 @@ private fun ConnectionRow(connection: ConnectionState) {
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
             .background(MemLensPalette.Surface.copy(alpha = 0.7f))
-            .padding(horizontal = 12.dp, vertical = 7.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         val color = statusColor(connection)
         Box(
@@ -265,6 +226,16 @@ private fun ConnectionRow(connection: ConnectionState) {
             color = MemLensPalette.OnSurface
         )
     }
+}
+
+private fun sourceTitle(mode: MonitorMode): String = when (mode) {
+    MonitorMode.Device -> "Android device"
+    MonitorMode.SelfProcess -> "This process"
+}
+
+private fun sourceSubtitle(mode: MonitorMode): String = when (mode) {
+    MonitorMode.Device -> "Streaming heap and RSS over adb"
+    MonitorMode.SelfProcess -> "Sampling the desktop JVM heap"
 }
 
 private fun statusColor(connection: ConnectionState): Color = when (connection) {
