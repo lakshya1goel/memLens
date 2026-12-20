@@ -1,6 +1,6 @@
 # MemLens: project guide
 
-MemLens is a Kotlin Android learning project for observing memory use over time. The current dashboard runs **inside the sample Android app** and reports that app's own process. It is not a desktop app and it does not inspect other apps.
+MemLens is a Kotlin learning project for observing memory use over time. It has two parts: a sample **Android app** with an in-app dashboard that reports its own process, and a **Compose Multiplatform desktop companion** that streams a connected device's readings over USB (`adb`) and shows them in the same dashboard. The Android side measures itself from the inside; MemLens does not inspect arbitrary third-party apps.
 
 > A memory reading is a measurement, not a diagnosis. A high reading or a rising line alone does not prove a memory leak.
 
@@ -52,14 +52,17 @@ The 120 samples are held in memory, not saved to disk. At one sample per second,
 
 | Module / files | Responsibility |
 |---|---|
-| `memlens-core` | `MemorySnapshot` (one reading) and `MemoryConfig` (sample interval and history limit). |
-| `memlens-domain` | Repository contract and use cases. This keeps the dashboard focused on what it needs rather than Android APIs. |
-| `memlens-monitor` | Android-specific collection and the repository flow. |
-| `memlens-recorder` | Bounded, synchronized in-memory snapshot history. |
+| `memlens-core` | `MemorySnapshot` (one reading) and `MemoryConfig` (sample interval and history limit). Kotlin Multiplatform. |
+| `memlens-domain` | Repository contract and use cases. Kotlin Multiplatform. |
+| `memlens-recorder` | Bounded, synchronized in-memory snapshot history. Kotlin Multiplatform. |
+| `memlens-protocol` | Shared newline-delimited JSON wire format for the device↔desktop socket. Kotlin Multiplatform. |
+| `memlens-monitor` | Android-specific collection and the repository flow, plus the debug-only `MemLensServer` that streams snapshots over a localhost socket. |
 | `memlens-dashboard` | Compose metric cards and graph, UI state, ViewModel, and Hilt wiring. |
+| `memlens-storage` | Snapshot persistence building blocks. |
+| `memlens-desktop` | Compose Multiplatform desktop app: sources sidebar, live `SocketSnapshotSource`, the `adb` bridge, and native packaging. |
 | `app` | The runnable Android sample, application entry point, and the learning-only allocation lab. |
 
-The main dependency direction is: Android APIs → monitor → domain/core data → dashboard UI. Hilt (`MemoryModule`) connects the concrete monitor, repository, recorder, and configuration when the app starts.
+On Android the dependency direction is: Android APIs → monitor → domain/core data → dashboard UI; Hilt (`MemoryModule`) wires the concrete monitor, repository, recorder, and configuration at startup. The dependency-free modules (`core`, `recorder`, `domain`, `protocol`) are Kotlin Multiplatform, so the desktop app reuses them: it reads snapshots from a `SocketSnapshotSource` over `adb` and feeds the same recorder, view model, and chart.
 
 ## The allocation lab
 
@@ -91,12 +94,16 @@ To build from a terminal in the project root, run `./gradlew :app:assembleDebug`
 - Configurable sampling interval and a bounded, in-memory history.
 - Live Android dashboard with metric cards, history graph, pause/resume, and retry.
 - Allocation and release experiment in the sample app.
+- A Compose Multiplatform desktop companion (macOS, Linux, Windows) that streams a connected device's memory over USB (`adb forward`), with a sources sidebar for switching between the device and the desktop process.
+- A shared `memlens-protocol` wire format and the debug-only `MemLensServer` on the Android side.
+- Native installers (`.deb`, `.rpm`, `.msi`, `.dmg`) and a GitHub Actions release matrix.
 - Unit and Android tests for recorder limits, allocation limits, monitoring lifecycle, and dashboard controls.
 
 ### Not implemented yet
 
-- A desktop dashboard or Android-to-desktop transport. The current dashboard is an Android screen.
-- Persistent sessions, CSV/JSON export, or multi-device comparison.
+- Wi-Fi (WebSocket) transport. The device→desktop link is currently USB/`adb` only.
+- Saved desktop sessions, CSV/JSON export, or multi-device comparison.
+- Flutter and iOS sources (reserved in the desktop sidebar, not yet implemented).
 - Native/graphics memory breakdown as separate dashboard metrics.
 - Activity/Fragment retention tracking, heap-dump analysis, or automated leak detection.
 - A polished public SDK entry point and published library artifacts.
@@ -110,4 +117,4 @@ To build from a terminal in the project root, run `./gradlew :app:assembleDebug`
 5. **Explore leak detection:** build a controlled leak example and evaluate heap analysis with clear false-positive limits; memory growth by itself is not proof.
 6. **Add actionable insights and prepare distribution:** explain trends, document integration, and package the Kotlin library for other apps.
 
-The desktop sender/receiver design is intentionally deferred for now, as requested. Once these Android-side milestones are in place, measurements can be sent to a separate desktop dashboard.
+The desktop sender/receiver path is now implemented over USB/`adb` (see the [desktop roadmap](DESKTOP_ROADMAP.md)). Remaining desktop work includes a Wi-Fi (WebSocket) transport behind the same `SnapshotSource` interface, saved sessions with export, and additional Flutter/iOS sources.
