@@ -15,7 +15,7 @@ fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = "MemLens",
-        state = rememberWindowState(width = 440.dp, height = 920.dp)
+        state = rememberWindowState(width = 470.dp, height = 960.dp)
     ) {
         val viewModel = remember { DesktopMemoryViewModel() }
         DisposableEffect(viewModel) {
