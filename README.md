@@ -117,7 +117,6 @@ process footprint. They use different accounting rules, so they need not move to
 
 ## Documentation
 
-- [Project guide](docs/PROJECT_GUIDE.md) — modules, data flow, measurement terms, and the allocation lab.
 - [Desktop roadmap](docs/DESKTOP_ROADMAP.md) — the phased design of the desktop companion.
 
 ## Status
