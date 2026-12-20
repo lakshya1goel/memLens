@@ -18,7 +18,11 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.IOException
 
+enum class MonitorMode { Device, SelfProcess }
+
 data class DesktopUiState(
+    val mode: MonitorMode = MonitorMode.Device,
+    val port: Int = MemLensWire.DEFAULT_PORT,
     val connection: ConnectionState = ConnectionState.ResolvingAdb,
     val devices: List<String> = emptyList(),
     val selectedSerial: String? = null,
@@ -28,25 +32,50 @@ data class DesktopUiState(
 
 class DesktopMemoryViewModel(
     private val adb: AdbBridge = AdbBridge(),
+    private val selfMonitor: DesktopMemoryMonitor = DesktopMemoryMonitor(),
     private val config: MemoryConfig = MemoryConfig(),
-    private val port: Int = MemLensWire.DEFAULT_PORT
+    initialMode: MonitorMode = MonitorMode.Device,
+    initialPort: Int = MemLensWire.DEFAULT_PORT
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val recorder = MemorySnapshotRecorder(config)
 
-    private val _state = MutableStateFlow(DesktopUiState())
+    private val _state = MutableStateFlow(DesktopUiState(mode = initialMode, port = initialPort))
     val state: StateFlow<DesktopUiState> = _state.asStateFlow()
 
     @Volatile
+    private var mode = initialMode
+
+    @Volatile
+    private var port = initialPort
+
+    @Volatile
     private var selectedSerial: String? = null
+
+    private var runnerJob: Job? = null
     private var streamJob: Job? = null
 
     fun start() {
-        scope.launch { connectLoop() }
+        restart()
     }
 
     fun stop() {
         scope.cancel()
+    }
+
+    fun setMode(newMode: MonitorMode) {
+        if (newMode == mode) return
+        mode = newMode
+        recorder.clear()
+        update { it.copy(mode = newMode, latest = null, history = emptyList(), devices = emptyList()) }
+        restart()
+    }
+
+    fun setPort(newPort: Int) {
+        if (newPort == port || newPort !in 1..65535) return
+        port = newPort
+        update { it.copy(port = newPort) }
+        if (mode == MonitorMode.Device) restart()
     }
 
     fun selectDevice(serial: String) {
@@ -56,7 +85,32 @@ class DesktopMemoryViewModel(
         streamJob?.cancel()
     }
 
-    private suspend fun connectLoop() {
+    private fun restart() {
+        runnerJob?.cancel()
+        runnerJob = scope.launch {
+            when (mode) {
+                MonitorMode.SelfProcess -> selfLoop()
+                MonitorMode.Device -> deviceLoop()
+            }
+        }
+    }
+
+    private suspend fun selfLoop() {
+        while (currentCoroutineContext().isActive) {
+            val snapshot = selfMonitor.capture()
+            recorder.record(snapshot)
+            update {
+                it.copy(
+                    connection = ConnectionState.LocalProcess,
+                    latest = snapshot,
+                    history = recorder.getSnapshots()
+                )
+            }
+            delay(config.samplingIntervalMillis)
+        }
+    }
+
+    private suspend fun deviceLoop() {
         while (currentCoroutineContext().isActive) {
             update { it.copy(connection = ConnectionState.ResolvingAdb) }
             val adbPath = adb.resolveAdb()

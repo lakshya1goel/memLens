@@ -17,6 +17,8 @@ dependencies {
     implementation(project(":memlens-core"))
     implementation(project(":memlens-recorder"))
     implementation(project(":memlens-protocol"))
+
+    testImplementation(libs.junit)
 }
 
 compose.desktop {
