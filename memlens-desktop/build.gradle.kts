@@ -1,5 +1,4 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -8,14 +7,7 @@ plugins {
 }
 
 kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_21)
-    }
-}
-
-java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    jvmToolchain(17)
 }
 
 dependencies {
@@ -33,10 +25,29 @@ compose.desktop {
 
         jvmArgs("-Dskiko.renderApi=SOFTWARE")
 
+        javaHome = javaToolchains.launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(17))
+        }.get().metadata.installationPath.asFile.absolutePath
+
         nativeDistributions {
-            targetFormats(TargetFormat.Deb, TargetFormat.Msi, TargetFormat.Dmg)
+            targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Msi, TargetFormat.Dmg)
             packageName = "MemLens"
             packageVersion = "1.0.0"
+            description = "Live memory companion for the MemLens Android app"
+            vendor = "MemLens"
+            includeAllModules = true
+
+            linux {
+                iconFile.set(project.file("icons/memlens.png"))
+            }
+            windows {
+                iconFile.set(project.file("icons/memlens.ico"))
+                menuGroup = "MemLens"
+                upgradeUuid = "6f2b4a1e-9c3d-4e7a-9b1f-2a5c8d0e4b73"
+            }
+            macOS {
+                bundleID = "dev.memlens.desktop"
+            }
         }
     }
 }
