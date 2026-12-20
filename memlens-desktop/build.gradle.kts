@@ -24,6 +24,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(project(":memlens-core"))
     implementation(project(":memlens-recorder"))
+    implementation(project(":memlens-protocol"))
 }
 
 compose.desktop {

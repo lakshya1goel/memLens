@@ -24,7 +24,7 @@ fun main() = application {
         }
         val state by viewModel.state.collectAsState()
         MemLensTheme {
-            DashboardScreen(state)
+            DashboardScreen(state, onSelectDevice = viewModel::selectDevice)
         }
     }
 }
